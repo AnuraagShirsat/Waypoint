@@ -41,19 +41,20 @@ export const TruckRowSchema = z.object({
 });
 export type TruckRow = z.infer<typeof TruckRowSchema>;
 
-export type ShipmentRow = {
-  id: string;
-  customer_name: string;
-  contents: string;
-  sku: string | null;
-  quantity: number | null;
-  truck_id: string;
-  route_id: string;
-  status: ShipmentStatus;
-  promised_at: string;
-  eta_at: string | null;
-  updated_at: string;
-};
+export const ShipmentRowSchema = z.object({
+  id: z.string(),
+  customer_name: z.string(),
+  contents: z.string(),
+  sku: z.string().nullable(),
+  quantity: z.number().nullable(),
+  truck_id: z.string(),
+  route_id: z.string(),
+  status: ShipmentStatusSchema,
+  promised_at: z.string(),
+  eta_at: z.string().nullable(),
+  updated_at: z.string(),
+});
+export type ShipmentRow = z.infer<typeof ShipmentRowSchema>;
 
 export type LiveEvent<Row> = {
   schema: "public";
