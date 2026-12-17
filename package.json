@@ -15,6 +15,7 @@
     "smoke": "node -e \"console.log('not implemented')\""
   },
   "dependencies": {
+    "@supabase/supabase-js": "^2.120.1",
     "leaflet": "^1.9.4",
     "next": "^16.0.0",
     "react": "^19.0.0",

@@ -14,6 +14,18 @@ export function isDisconnected(connection: ConnectionState): boolean {
   return connection === "reconnecting" || connection === "offline";
 }
 
+export function formatConnectionLabel(connection: ConnectionState): string {
+  switch (connection) {
+    case "live":
+      return "Connected";
+    case "connecting":
+    case "reconnecting":
+      return "Reconnecting";
+    case "offline":
+      return "Disconnected";
+  }
+}
+
 /**
  * Formats an ISO UTC timestamp cleanly without throwing on invalid input.
  */
