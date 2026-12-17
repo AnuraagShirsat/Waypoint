@@ -7,6 +7,7 @@
 - `.env.example` created with variable names from `docs/CONTRACT.md` Section 8; `.env.local` git-ignored.
 - Task C3 (Backend): `supabase/migrations/001_init.sql`, `src/lib/db/*` (PostgREST client, env validation, 20-shipment `MOCK` seed data, `resetDemoData`), `scripts/seed.mjs`, `scripts/reset-demo.mjs`, and `src/lib/db/seed.test.mjs`.
 - Task C4 (Backend): `scripts/simulator/engine.mjs`, `scripts/simulator/index.mjs`, and `scripts/simulator/simulator.test.mjs` (`npm run simulate` wired in `package.json`).
+- Task C6 (Backend): `src/lib/db/status-core.mjs`, `src/lib/db/status.ts`, `src/lib/db/api.ts` transition guard (`ALLOWED_TRANSITIONS` / `isAllowedTransition`), and `src/lib/db/status.test.mjs`.
 
 ## In progress
 - Map library spike (`docs/SPIKE_MAP.md`, Owner: Ivan) to select map provider for `MapRegion`.
