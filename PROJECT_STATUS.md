@@ -5,6 +5,7 @@
 - Repository skeleton (`src/app`, `src/app/api`, `src/components`, `src/lib/db`, `src/types`, `scripts/simulator`, `tests/`) and Next.js (App Router, TypeScript strict) scaffolded.
 - Shared types and Zod schemas in `src/types/index.ts` matching `docs/CONTRACT.md`.
 - `.env.example` created with variable names from `docs/CONTRACT.md` Section 8; `.env.local` git-ignored.
+- CP2 inventory prediction contract tests added in `tests/inventory-prediction.test.ts` (skipped / NOT VERIFIED until backend prediction function merges) and `npm test` wired to `node --test tests/*.test.ts`.
 
 ## In progress
 - Map library spike (`docs/SPIKE_MAP.md`, Owner: Ivan) to select map provider for `MapRegion`.
