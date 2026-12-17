@@ -54,6 +54,10 @@ function parseArgs(argv) {
       args.help = true;
       continue;
     }
+    if (token === "--no-reset") {
+      args["no-reset"] = true;
+      continue;
+    }
     if (token.startsWith("--") && i + 1 < argv.length) {
       const key = token.slice(2);
       args[key] = argv[++i];
@@ -115,16 +119,49 @@ async function main() {
   process.on("SIGINT", () => stop("SIGINT"));
   process.on("SIGTERM", () => stop("SIGTERM"));
 
-  await runSimulator({
-    apiUrl,
-    apiKey,
-    tickSeconds,
-    seed,
-    seqOffset,
-    recoverAfterS,
-    maxTicks,
-    signal: controller.signal,
-  });
+  const baseUrl = apiUrl.replace(/\/+$/, "");
+
+  if (!args["no-reset"]) {
+    const resetRes = await fetch(`${baseUrl}/api/demo/reset`, {
+      method: "POST",
+      headers: { "x-api-key": apiKey },
+      signal: controller.signal,
+    });
+    if (!resetRes.ok) {
+      const body = await resetRes.text().catch(() => "");
+      throw new Error(`Demo reset failed (HTTP ${resetRes.status}): ${body}`);
+    }
+    console.log("[sim] Demo reset complete (promised times anchored to now).");
+  }
+
+  const sweepSeconds = Number(process.env.SWEEP_INTERVAL_SECONDS ?? 5);
+  const sweepMs =
+    Number.isFinite(sweepSeconds) && sweepSeconds > 0
+      ? sweepSeconds * 1000
+      : 5000;
+  const sweepTimer = setInterval(() => {
+    if (controller.signal.aborted) return;
+    void fetch(`${baseUrl}/api/sweep`, {
+      method: "POST",
+      headers: { "x-api-key": apiKey },
+      signal: controller.signal,
+    }).catch(() => {});
+  }, sweepMs);
+
+  try {
+    await runSimulator({
+      apiUrl,
+      apiKey,
+      tickSeconds,
+      seed,
+      seqOffset,
+      recoverAfterS,
+      maxTicks,
+      signal: controller.signal,
+    });
+  } finally {
+    clearInterval(sweepTimer);
+  }
 }
 
 const isMain =
