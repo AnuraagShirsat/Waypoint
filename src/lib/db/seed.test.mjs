@@ -5,14 +5,17 @@ import test from "node:test";
 import {
   HUB_COORDS,
   IS_MOCK_SEED_DATA,
+  MOCK_INVENTORY_ITEMS,
   MOCK_SCENARIO_SPECS,
   buildSeedSnapshot,
+  computeInventoryItem,
   createPostgrestClient,
   haversineMeters,
   resetDemoWithClient,
 } from "./seed-core.mjs";
 
 const MIGRATION_PATH = resolve(process.cwd(), "supabase/migrations/001_init.sql");
+const INVENTORY_MIGRATION_PATH = resolve(process.cwd(), "supabase/migrations/002_inventory.sql");
 
 test("Acceptance 1 & 4: migration defines exact 5 tables, RLS, and Realtime publication", () => {
   const sql = readFileSync(MIGRATION_PATH, "utf8");
@@ -110,15 +113,16 @@ test("Acceptance 3: resetDemoWithClient clears logs, upserts in place, is repeat
 
   assert.equal(first.reset, true);
   assert.equal(first.is_mock, true);
+  assert.equal(first.inventory, 5);
   assert.equal(first.routes, 20);
   assert.equal(first.trucks, 20);
   assert.equal(first.shipments, 20);
   assert.ok(first.duration_ms < 5000);
   assert.equal(second.reset, true);
-  assert.equal(calls.length, 10); // 5 REST calls per reset
+  assert.equal(calls.length, 12); // 6 REST calls per reset
   assert.deepEqual(
-    calls.slice(0, 5).map((c) => `${c.method} ${c.url.split("/rest/v1/")[1].split("?")[0]}`),
-    ["DELETE pings", "DELETE status_events", "POST routes", "POST trucks", "POST shipments"],
+    calls.slice(0, 6).map((c) => `${c.method} ${c.url.split("/rest/v1/")[1].split("?")[0]}`),
+    ["DELETE pings", "DELETE status_events", "POST inventory", "POST routes", "POST trucks", "POST shipments"],
   );
 });
 
@@ -134,4 +138,54 @@ test("Error handling: createPostgrestClient rejects missing env and non-2xx resp
   );
 
   await assert.rejects(() => failingClient.deleteAll("pings", "ping_id"), /401/);
+});
+
+test("CP2 P2: 002_inventory.sql adds inventory table & shipments cargo without dropping existing data", () => {
+  const sql = readFileSync(INVENTORY_MIGRATION_PATH, "utf8");
+
+  assert.match(sql, /CREATE TABLE IF NOT EXISTS public\.inventory\b/);
+  for (const col of ["sku", "name", "on_hand", "daily_demand", "lead_time_days", "safety_stock"]) {
+    assert.match(sql, new RegExp(`\\b${col}\\b`));
+  }
+  assert.match(sql, /ALTER TABLE public\.shipments[\s\S]*ADD COLUMN IF NOT EXISTS sku text REFERENCES public\.inventory\(sku\)/);
+  assert.match(sql, /ADD COLUMN IF NOT EXISTS quantity integer CHECK \(quantity IS NULL OR quantity > 0\)/);
+  assert.match(sql, /ALTER TABLE public\.inventory ENABLE ROW LEVEL SECURITY;/);
+  assert.doesNotMatch(sql, /\bDROP\s+(TABLE|COLUMN)\b/i);
+  assert.doesNotMatch(sql, /CREATE\s+POLICY\b/i);
+  assert.doesNotMatch(sql, /ALTER\s+PUBLICATION\s+supabase_realtime\s+ADD\s+TABLE\s+public\.inventory/i);
+});
+
+test("CP2 P2: seed has 5 MOCK SKUs with healthy, short, and SILENT-triggered short states", () => {
+  const snapshot = buildSeedSnapshot(new Date("2026-12-17T06:00:00.000Z"));
+  assert.equal(MOCK_INVENTORY_ITEMS.length, 5);
+  assert.equal(snapshot.inventory.length, 5);
+
+  const skuSet = new Set(snapshot.inventory.map((i) => i.sku));
+  const linkedSkus = new Set(snapshot.shipments.map((s) => s.sku).filter(Boolean));
+  for (const sku of skuSet) {
+    assert.ok(linkedSkus.has(sku), `${sku} must be linked to at least one seeded shipment`);
+  }
+
+  // Initial state (all SCHEDULED)
+  const initialBySku = new Map(
+    snapshot.inventory.map((item) => [item.sku, computeInventoryItem(item, snapshot.shipments)]),
+  );
+  assert.equal(initialBySku.get("SKU-COPIER")?.shortage, false);
+  assert.equal(initialBySku.get("SKU-LETTER-20LB")?.shortage, true);
+  assert.equal(initialBySku.get("SKU-A4-WHITE")?.shortage, false);
+  assert.equal(initialBySku.get("SKU-A4-WHITE")?.incoming, 240);
+
+  // When scripted truck TRK-07 (SHP-1007) goes SILENT, SKU-A4-WHITE becomes short
+  const afterSilentShipments = snapshot.shipments.map((s) =>
+    s.id === "SHP-1007" ? { ...s, status: "SILENT" } : s,
+  );
+  const afterSilentA4 = computeInventoryItem(
+    snapshot.inventory.find((i) => i.sku === "SKU-A4-WHITE"),
+    afterSilentShipments,
+  );
+  assert.equal(afterSilentA4.incoming, 40);
+  assert.equal(afterSilentA4.at_risk_quantity, 200);
+  assert.equal(afterSilentA4.days_of_cover, 3.2);
+  assert.equal(afterSilentA4.shortage, true);
+  assert.equal(afterSilentA4.reorder_qty, 490);
 });
