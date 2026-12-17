@@ -8,7 +8,12 @@ import {
   type LoadState,
 } from "@/types";
 import { MOCK_INVENTORY_ITEMS, MOCK_INVENTORY_LABEL } from "./mockInventory";
-import { DISCONNECTED_BANNER_TEXT, isDisconnected } from "./shipmentFormatting";
+import {
+  DISCONNECTED_BANNER_TEXT,
+  formatDaysOfCover,
+  isDisconnected,
+  sortInventoryItems,
+} from "./shipmentFormatting";
 
 export type InventoryPanelProps = {
   mockMode?: boolean;
@@ -23,7 +28,6 @@ export function InventoryPanel({
 }: InventoryPanelProps) {
   const [items, setItems] = useState<InventoryStatusItem[]>([]);
   const [loadState, setLoadState] = useState<LoadState>("loading");
-  const [isUsingMockFallback, setIsUsingMockFallback] = useState(false);
 
   const isMountedRef = useRef(true);
   const lastTriggerRef = useRef<string>(refreshTrigger);
@@ -42,12 +46,6 @@ export function InventoryPanel({
         if (!isMountedRef.current) {
           return;
         }
-        if (response.status === 404) {
-          setItems(MOCK_INVENTORY_ITEMS);
-          setIsUsingMockFallback(true);
-          setLoadState("ready");
-          return;
-        }
         if (!response.ok) {
           throw new Error(`HTTP ${response.status}`);
         }
@@ -60,7 +58,6 @@ export function InventoryPanel({
           return;
         }
         setItems(parsed.data.items);
-        setIsUsingMockFallback(false);
         setLoadState("ready");
       } catch {
         if (!isMountedRef.current) {
@@ -124,16 +121,10 @@ export function InventoryPanel({
 
   const effectiveItems = mockMode ? MOCK_INVENTORY_ITEMS : items;
   const effectiveLoadState: LoadState = mockMode ? "ready" : loadState;
-  const showMockLabel = mockMode || isUsingMockFallback;
+  const showMockLabel = mockMode;
 
   const sortedItems = useMemo(
-    () =>
-      [...effectiveItems].sort((a, b) => {
-        if (a.shortage !== b.shortage) {
-          return a.shortage ? -1 : 1;
-        }
-        return a.sku.localeCompare(b.sku);
-      }),
+    () => sortInventoryItems(effectiveItems),
     [effectiveItems],
   );
 
@@ -189,11 +180,7 @@ export function InventoryPanel({
                 <td>{item.on_hand}</td>
                 <td>{item.incoming}</td>
                 <td>{item.at_risk_quantity}</td>
-                <td>
-                  {item.days_of_cover === null
-                    ? "∞"
-                    : item.days_of_cover.toFixed(1)}
-                </td>
+                <td>{formatDaysOfCover(item.days_of_cover)}</td>
                 <td>{item.shortage ? "SHORTAGE" : "OK"}</td>
                 <td>{item.reorder_qty}</td>
               </tr>
