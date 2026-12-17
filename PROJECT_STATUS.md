@@ -6,6 +6,7 @@
 - Shared types and Zod schemas in `src/types/index.ts` matching `docs/CONTRACT.md`.
 - `.env.example` created with variable names from `docs/CONTRACT.md` Section 8; `.env.local` git-ignored.
 - CP2 inventory prediction contract tests added in `tests/inventory-prediction.test.ts`, wired to `computeInventoryItem` from `src/lib/db/inventory-core.mjs`, and all 4 contract tests passing (verified via `node --test tests/inventory-prediction.test.ts`).
+- `InventoryPanel` switched to `GET /api/inventory` with `?mock=1` fallback (`MOCK` badge only in `?mock=1` mode), `sortInventoryItems` / `formatDaysOfCover` helpers in `src/components/shipmentFormatting.ts`, and unit tests in `tests/p4-inventory-panel.test.mjs` (3/3 passing).
 - CP2 integration branch `cp2-integration` created from `origin/main` (which includes P1/P5, P2, and P4 `InventoryPanel`) with `origin/Anuraag-Backend&Simulator` (P3 `GET /api/inventory` and `src/lib/db/inventory*`) merged cleanly.
 - Task B3 (Frontend on `MOCK` data): `ControlTower`, `MapRegion` (Leaflet + OpenStreetMap tiles, no API key), `ShipmentList`, `ShipmentDetailPanel`, `mockShipments`, `shipmentFormatting`, and `tests/b3-mock-frontend.test.mjs` implemented and verified.
 - Task C3 (Backend): `supabase/migrations/001_init.sql`, `src/lib/db/*` (PostgREST client, env validation, 20-shipment `MOCK` seed data, `resetDemoData`), `scripts/seed.mjs`, `scripts/reset-demo.mjs`, and `src/lib/db/seed.test.mjs`.

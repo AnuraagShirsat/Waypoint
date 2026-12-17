@@ -1,4 +1,8 @@
-import type { ConnectionState, ShipmentStatus } from "@/types";
+import type {
+  ConnectionState,
+  InventoryStatusItem,
+  ShipmentStatus,
+} from "@/types";
 
 export const STATUS_COLORS: Record<ShipmentStatus, string> = {
   SCHEDULED: "#6b7280",
@@ -66,4 +70,25 @@ export function formatEtaDelta(
   const secs = absSeconds % 60;
   const qualifier = diffSeconds > 0 ? "late" : "early";
   return `${sign}${mins}m ${secs}s (${qualifier})`;
+}
+
+/**
+ * Sorts inventory items with shortages first, then by SKU ascending.
+ */
+export function sortInventoryItems(
+  items: InventoryStatusItem[],
+): InventoryStatusItem[] {
+  return [...items].sort((a, b) => {
+    if (a.shortage !== b.shortage) {
+      return a.shortage ? -1 : 1;
+    }
+    return a.sku.localeCompare(b.sku);
+  });
+}
+
+/**
+ * Formats days_of_cover for table display (null represents infinite cover).
+ */
+export function formatDaysOfCover(daysOfCover: number | null): string {
+  return daysOfCover === null ? "∞" : daysOfCover.toFixed(1);
 }
