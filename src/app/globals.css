@@ -50,7 +50,29 @@ body {
 
 .connection-pill {
   font-size: 13px;
+  padding: 2px 8px;
+  border: 1px solid #d1d5db;
   color: #374151;
+  background: #ffffff;
+}
+
+.connection-pill.connection-live {
+  border-color: #15803d;
+  color: #166534;
+  background: #dcfce7;
+}
+
+.connection-pill.connection-reconnecting {
+  border-color: #b45309;
+  color: #92400e;
+  background: #fef3c7;
+}
+
+.connection-pill.connection-offline {
+  border-color: #dc2626;
+  color: #991b1b;
+  background: #fee2e2;
+  font-weight: 700;
 }
 
 .tower-main {
