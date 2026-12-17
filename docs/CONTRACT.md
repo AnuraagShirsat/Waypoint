@@ -757,3 +757,81 @@ Config is parsed and validated once with Zod at server start (`lib/config.ts`) a
 - [ ] **Assumptions:** every item marked ASSUMPTION has been read and accepted or struck.
 - [ ] **Open items assigned:** map spike owner and deadline set; questions 2 to 6 answered or parked.
 - [ ] **Git:** this file is committed as `docs/CONTRACT.md` before any code, so the commit history shows contract first.
+
+---
+
+## 11. Checkpoint 2: Inventory
+
+One warehouse only (no `warehouse_id` column). Extends CP1 with structured SKU tracking and shortage/reorder calculation.
+
+### 11.1 `inventory` table
+
+| Column | Type | Constraint | Example |
+|---|---|---|---|
+| sku | text | PK | `SKU-A4-WHITE` |
+| name | text | NOT NULL | `A4 White Paper (ream)` |
+| on_hand | integer | NOT NULL, CHECK `>= 0` | `120` |
+| daily_demand | double precision | NOT NULL, CHECK `>= 0` | `50` |
+| lead_time_days | integer | NOT NULL, CHECK `>= 0` | `4` |
+| safety_stock | integer | NOT NULL, CHECK `>= 0` | `100` |
+
+RLS: enabled on `inventory`. Server-only reads and writes through Next.js route handlers using the service-role key (no `anon` policies, not added to `supabase_realtime`).
+
+### 11.2 `shipments` extension (cargo)
+
+CP1 `shipments` only has free-text `contents`. Add structured cargo fields to `shipments` (keeping `contents` unchanged):
+
+| Column | Type | Constraint | Example |
+|---|---|---|---|
+| sku | text | NULL, FK `inventory.sku` | `SKU-A4-WHITE` |
+| quantity | integer | NULL, CHECK `> 0` | `200` |
+
+Both `sku` and `quantity` are nullable for backward compatibility with CP1 rows without a mapped SKU (ASSUMPTION).
+
+### 11.3 Formulas
+
+For each `inventory` row, aggregate matching `shipments` rows (`shipments.sku = inventory.sku` and `shipments.quantity IS NOT NULL`):
+
+- `incoming`: sum of `shipments.quantity` for undelivered shipments that are not `SILENT` or `LATE` (i.e. `status` in `SCHEDULED`, `IN_TRANSIT`).
+- `at_risk_quantity`: sum of `shipments.quantity` for undelivered shipments in `SILENT` or `LATE`.
+- `days_of_cover`:
+  - If `daily_demand > 0`: `(on_hand + incoming) / daily_demand`
+  - If `daily_demand = 0`: `null` (JSON-safe representation of infinite cover; ASSUMPTION)
+- `shortage`:
+  - If `daily_demand = 0`: `false` (no shortage)
+  - Otherwise: `days_of_cover < lead_time_days`
+- `reorder_qty`: `max(0, ceil(daily_demand * (lead_time_days + 7) + safety_stock - on_hand - incoming))`
+
+### 11.4 `GET /api/inventory`
+
+Request: no body, no params. No auth (matches CP1 read endpoints).
+
+Success `200`:
+
+```json
+{
+  "items": [
+    {
+      "sku": "SKU-A4-WHITE",
+      "name": "A4 White Paper (ream)",
+      "on_hand": 120,
+      "daily_demand": 50,
+      "lead_time_days": 4,
+      "safety_stock": 100,
+      "incoming": 40,
+      "at_risk_quantity": 200,
+      "days_of_cover": 3.2,
+      "shortage": true,
+      "reorder_qty": 490
+    }
+  ]
+}
+```
+
+Error `500`:
+
+```json
+{ "error": { "code": "INTERNAL", "message": "Could not load inventory" } }
+```
+
+Status codes: 200, 500.
