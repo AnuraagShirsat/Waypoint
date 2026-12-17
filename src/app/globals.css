@@ -1,0 +1,269 @@
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  height: 100%;
+  font-family: system-ui, -apple-system, sans-serif;
+  color: #111827;
+  background: #ffffff;
+}
+
+.tower-shell {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+}
+
+.tower-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 12px;
+  border-bottom: 1px solid #d1d5db;
+  background: #f9fafb;
+}
+
+.tower-title-group {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.tower-title-group h1 {
+  margin: 0;
+  font-size: 18px;
+}
+
+.mock-badge {
+  display: inline-block;
+  padding: 2px 8px;
+  font-size: 12px;
+  font-weight: 700;
+  border: 1px solid #b45309;
+  background: #fef3c7;
+  color: #92400e;
+}
+
+.connection-pill {
+  font-size: 13px;
+  padding: 2px 8px;
+  border: 1px solid #d1d5db;
+  color: #374151;
+  background: #ffffff;
+}
+
+.connection-pill.connection-live {
+  border-color: #15803d;
+  color: #166534;
+  background: #dcfce7;
+}
+
+.connection-pill.connection-reconnecting {
+  border-color: #b45309;
+  color: #92400e;
+  background: #fef3c7;
+}
+
+.connection-pill.connection-offline {
+  border-color: #dc2626;
+  color: #991b1b;
+  background: #fee2e2;
+  font-weight: 700;
+}
+
+.tower-main {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+}
+
+.tower-left {
+  width: 60%;
+  height: 100%;
+  border-right: 1px solid #d1d5db;
+}
+
+.tower-right {
+  width: 40%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.map-region {
+  position: relative;
+  width: 100%;
+  height: 100%;
+}
+
+.map-canvas {
+  width: 100%;
+  height: 100%;
+}
+
+.map-overlay {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(255, 255, 255, 0.85);
+  z-index: 1000;
+  font-weight: 600;
+}
+
+.map-banner {
+  position: absolute;
+  top: 8px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 1100;
+}
+
+.banner-disconnected {
+  padding: 4px 8px;
+  margin-bottom: 6px;
+  border: 1px solid #b91c1c;
+  background: #fee2e2;
+  color: #991b1b;
+  font-size: 13px;
+}
+
+.panel-section {
+  padding: 10px 12px;
+  overflow-y: auto;
+}
+
+.list-panel {
+  flex: 1;
+  border-bottom: 1px solid #d1d5db;
+}
+
+.detail-panel {
+  flex: 1;
+}
+
+.panel-section h2 {
+  margin: 0 0 8px 0;
+  font-size: 15px;
+}
+
+.panel-section h3 {
+  margin: 12px 0 6px 0;
+  font-size: 14px;
+}
+
+.shipment-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.shipment-row {
+  width: 100%;
+  text-align: left;
+  padding: 8px;
+  border: 1px solid #d1d5db;
+  background: #ffffff;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.shipment-row.selected {
+  border-color: #111827;
+  background: #eff6ff;
+}
+
+.shipment-row-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.shipment-row-meta,
+.shipment-row-time {
+  font-size: 13px;
+  color: #374151;
+}
+
+.status-badge {
+  font-size: 11px;
+  font-weight: 700;
+  padding: 1px 6px;
+  border: 1px solid;
+}
+
+.detail-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.detail-grid {
+  display: grid;
+  grid-template-columns: 120px 1fr;
+  gap: 4px 8px;
+  margin: 0;
+  font-size: 13px;
+}
+
+.detail-grid dt {
+  font-weight: 600;
+  color: #374151;
+}
+
+.detail-grid dd {
+  margin: 0;
+}
+
+.event-list {
+  margin: 0;
+  padding-left: 18px;
+  font-size: 13px;
+}
+
+.waypoint-marker-wrapper {
+  background: transparent;
+  border: none;
+}
+
+.waypoint-marker {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 6px;
+  border: 2px solid #111827;
+  background: #ffffff;
+  white-space: nowrap;
+  font-size: 11px;
+  font-weight: 700;
+  transform: translate(-50%, -50%);
+  cursor: pointer;
+}
+
+.waypoint-marker.selected {
+  outline: 2px solid #111827;
+  background: #eff6ff;
+}
+
+.waypoint-marker.stale {
+  opacity: 0.6;
+}
+
+.waypoint-marker-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  display: inline-block;
+}
