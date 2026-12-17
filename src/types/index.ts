@@ -9,8 +9,10 @@ export const SHIPMENT_STATUSES = [
   "DELIVERED",
 ] as const;
 export type ShipmentStatus = (typeof SHIPMENT_STATUSES)[number];
+export const ShipmentStatusSchema = z.enum(SHIPMENT_STATUSES);
 
 export type LatLng = [number, number]; // [lat, lng]
+export const LatLngSchema = z.tuple([z.number(), z.number()]);
 
 // Section 3: API error shape
 export type ApiError = {
@@ -30,13 +32,14 @@ export const PingInput = z
   .strict();
 export type PingInput = z.infer<typeof PingInput>;
 
-// Section 4: Realtime payload types
-export type TruckRow = {
-  id: string;
-  last_lat: number;
-  last_lng: number;
-  last_ping_at: string | null;
-};
+// Section 4: Realtime payload schemas and types
+export const TruckRowSchema = z.object({
+  id: z.string(),
+  last_lat: z.number(),
+  last_lng: z.number(),
+  last_ping_at: z.string().nullable(),
+});
+export type TruckRow = z.infer<typeof TruckRowSchema>;
 
 export type ShipmentRow = {
   id: string;
@@ -66,45 +69,53 @@ export type LoadState = "loading" | "ready" | "error";
 export type DetailLoadState = "idle" | "loading" | "ready" | "error" | "not_found";
 export type ConnectionState = "connecting" | "live" | "reconnecting" | "offline";
 
-export type TruckSummary = {
-  id: string;
-  last_lat: number;
-  last_lng: number;
-  last_ping_at: string | null;
-};
+export const TruckSummarySchema = TruckRowSchema;
+export type TruckSummary = TruckRow;
 
-export type ShipmentListItem = {
-  id: string;
-  customer_name: string;
-  status: ShipmentStatus;
-  promised_at: string;
-  eta_at: string | null;
-  updated_at: string;
-  truck: TruckSummary;
-};
+export const ShipmentListItemSchema = z.object({
+  id: z.string(),
+  customer_name: z.string(),
+  status: ShipmentStatusSchema,
+  promised_at: z.string(),
+  eta_at: z.string().nullable(),
+  updated_at: z.string(),
+  truck: TruckSummarySchema,
+});
+export type ShipmentListItem = z.infer<typeof ShipmentListItemSchema>;
 
-export type ShipmentDetail = {
-  id: string;
-  status: ShipmentStatus;
-  customer_name: string;
-  contents: string;
-  promised_at: string;
-  eta_at: string | null;
-  updated_at: string;
-  truck: TruckSummary;
-  route: {
-    id: string;
-    origin_name: string;
-    destination_name: string;
-    path: LatLng[];
-  };
-  recent_events: {
-    from_status: ShipmentStatus | null;
-    to_status: ShipmentStatus;
-    reason: string;
-    occurred_at: string;
-  }[];
-};
+export const ShipmentsListResponseSchema = z.object({
+  shipments: z.array(ShipmentListItemSchema),
+});
+
+export const ShipmentDetailSchema = z.object({
+  id: z.string(),
+  status: ShipmentStatusSchema,
+  customer_name: z.string(),
+  contents: z.string(),
+  promised_at: z.string(),
+  eta_at: z.string().nullable(),
+  updated_at: z.string(),
+  truck: TruckSummarySchema,
+  route: z.object({
+    id: z.string(),
+    origin_name: z.string(),
+    destination_name: z.string(),
+    path: z.array(LatLngSchema),
+  }),
+  recent_events: z.array(
+    z.object({
+      from_status: ShipmentStatusSchema.nullable(),
+      to_status: ShipmentStatusSchema,
+      reason: z.string(),
+      occurred_at: z.string(),
+    }),
+  ),
+});
+export type ShipmentDetail = z.infer<typeof ShipmentDetailSchema>;
+
+export const ShipmentDetailResponseSchema = z.object({
+  shipment: ShipmentDetailSchema,
+});
 
 // Map-library-agnostic: the spike's library is hidden inside MapRegion.
 export type TruckMarker = {
