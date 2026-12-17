@@ -8,6 +8,7 @@
     "start": "next start",
     "lint": "eslint",
     "typecheck": "tsc --noEmit",
+    "test": "node --test tests/*.test.ts",
     "test": "node --test src/lib/db/seed.test.mjs scripts/simulator/simulator.test.mjs",
     "seed": "node -e \"console.log('not implemented')\"",
     "reset-demo": "node -e \"console.log('not implemented')\"",
