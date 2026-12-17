@@ -5,6 +5,7 @@
 - Repository skeleton (`src/app`, `src/app/api`, `src/components`, `src/lib/db`, `src/types`, `scripts/simulator`, `tests/`) and Next.js (App Router, TypeScript strict) scaffolded.
 - Shared types and Zod schemas in `src/types/index.ts` matching `docs/CONTRACT.md`.
 - `.env.example` created with variable names from `docs/CONTRACT.md` Section 8; `.env.local` git-ignored.
+- Task C3 (Backend): `supabase/migrations/001_init.sql`, `src/lib/db/*` (PostgREST client, env validation, 20-shipment `MOCK` seed data, `resetDemoData`), `scripts/seed.mjs`, `scripts/reset-demo.mjs`, and `src/lib/db/seed.test.mjs`.
 
 ## In progress
 - Map library spike (`docs/SPIKE_MAP.md`, Owner: Ivan) to select map provider for `MapRegion`.
