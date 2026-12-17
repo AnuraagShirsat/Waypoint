@@ -4,6 +4,7 @@ import { createServiceRestClient, type RestClient } from "./supabase-rest";
 export type ResetResult = {
   reset: true;
   is_mock: boolean;
+  inventory: number;
   routes: number;
   trucks: number;
   shipments: number;

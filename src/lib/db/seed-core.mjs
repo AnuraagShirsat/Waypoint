@@ -48,7 +48,51 @@ export function buildDensifiedPath(origin, destination, maxSpacingM = 95) {
   return points;
 }
 
-// MOCK: 20 Scranton-area shipments matching docs/CONTRACT.md Section 9
+// MOCK: 5 paper SKUs matching docs/CONTRACT.md Section 11 (one warehouse)
+export const MOCK_INVENTORY_ITEMS = [
+  {
+    sku: "SKU-A4-WHITE",
+    name: "A4 White Paper (ream)",
+    on_hand: 120,
+    daily_demand: 50,
+    lead_time_days: 4,
+    safety_stock: 100,
+  },
+  {
+    sku: "SKU-COPIER",
+    name: "Copier Paper (ream)",
+    on_hand: 400,
+    daily_demand: 40,
+    lead_time_days: 5,
+    safety_stock: 120,
+  },
+  {
+    sku: "SKU-LETTER-20LB",
+    name: "Letter 20lb Paper (carton)",
+    on_hand: 15,
+    daily_demand: 20,
+    lead_time_days: 5,
+    safety_stock: 40,
+  },
+  {
+    sku: "SKU-CARDSTOCK",
+    name: "Cardstock (box)",
+    on_hand: 90,
+    daily_demand: 15,
+    lead_time_days: 4,
+    safety_stock: 30,
+  },
+  {
+    sku: "SKU-RECYCLED",
+    name: "Recycled Paper (ream)",
+    on_hand: 180,
+    daily_demand: 30,
+    lead_time_days: 4,
+    safety_stock: 60,
+  },
+];
+
+// MOCK: 20 Scranton-area shipments matching docs/CONTRACT.md Section 9 & Section 11
 export const MOCK_SCENARIO_SPECS = [
   {
     shipmentId: "SHP-1001",
@@ -56,6 +100,8 @@ export const MOCK_SCENARIO_SPECS = [
     routeId: "RT-01",
     customerName: "Vance Refrigeration",
     contents: "40 reams A4 white",
+    sku: "SKU-A4-WHITE",
+    quantity: 40,
     destinationName: "Dunmore",
     destinationCoords: [41.4198, -75.6001],
     speedKmh: 40,
@@ -68,6 +114,8 @@ export const MOCK_SCENARIO_SPECS = [
     routeId: "RT-02",
     customerName: "Lackawanna Legal Group",
     contents: "25 cartons letter 20lb",
+    sku: "SKU-LETTER-20LB",
+    quantity: 25,
     destinationName: "Green Ridge",
     destinationCoords: [41.4342, -75.6378],
     speedKmh: 30,
@@ -80,6 +128,8 @@ export const MOCK_SCENARIO_SPECS = [
     routeId: "RT-03",
     customerName: "Scranton Business Park",
     contents: "60 reams recycled",
+    sku: "SKU-RECYCLED",
+    quantity: 60,
     destinationName: "Taylor",
     destinationCoords: [41.3948, -75.7435],
     speedKmh: 45,
@@ -92,6 +142,8 @@ export const MOCK_SCENARIO_SPECS = [
     routeId: "RT-04",
     customerName: "Prince Family Paper",
     contents: "30 boxes cardstock",
+    sku: "SKU-CARDSTOCK",
+    quantity: 30,
     destinationName: "Moosic",
     destinationCoords: [41.3515, -75.7195],
     speedKmh: 48,
@@ -116,6 +168,8 @@ export const MOCK_SCENARIO_SPECS = [
     routeId: "RT-06",
     customerName: "Throop Community School",
     contents: "80 reams copier paper",
+    sku: "SKU-COPIER",
+    quantity: 80,
     destinationName: "Throop",
     destinationCoords: [41.4488, -75.5882],
     speedKmh: 45,
@@ -128,6 +182,8 @@ export const MOCK_SCENARIO_SPECS = [
     routeId: "RT-07",
     customerName: "Cooper Insurance Group",
     contents: "200 reams A4 white, 20 reams legal",
+    sku: "SKU-A4-WHITE",
+    quantity: 200,
     destinationName: "Old Forge",
     destinationCoords: [41.3676, -75.7524],
     speedKmh: 48,
@@ -141,6 +197,8 @@ export const MOCK_SCENARIO_SPECS = [
     routeId: "RT-08",
     customerName: "Dickson City Library",
     contents: "20 reams copier paper",
+    sku: "SKU-COPIER",
+    quantity: 20,
     destinationName: "Dickson City",
     destinationCoords: [41.4602, -75.6371],
     speedKmh: 40,
@@ -177,6 +235,8 @@ export const MOCK_SCENARIO_SPECS = [
     routeId: "RT-11",
     customerName: "Blakely Borough Office",
     contents: "45 reams copier paper",
+    sku: "SKU-COPIER",
+    quantity: 45,
     destinationName: "Blakely",
     destinationCoords: [41.4801, -75.5954],
     speedKmh: 45,
@@ -189,6 +249,8 @@ export const MOCK_SCENARIO_SPECS = [
     routeId: "RT-12",
     customerName: "Jessup Auto Parts",
     contents: "30 reams copier paper",
+    sku: "SKU-COPIER",
+    quantity: 30,
     destinationName: "Jessup",
     destinationCoords: [41.4694, -75.5653],
     speedKmh: 45,
@@ -202,6 +264,8 @@ export const MOCK_SCENARIO_SPECS = [
     routeId: "RT-13",
     customerName: "Archbald Logistics",
     contents: "90 reams copier paper",
+    sku: "SKU-COPIER",
+    quantity: 90,
     destinationName: "Archbald",
     destinationCoords: [41.4967, -75.5378],
     speedKmh: 55,
@@ -312,10 +376,14 @@ export function buildSeedSnapshot(now = new Date()) {
     last_ping_at: null,
   }));
 
+  const inventory = MOCK_INVENTORY_ITEMS.map((item) => ({ ...item }));
+
   const shipments = MOCK_SCENARIO_SPECS.map((spec) => ({
     id: spec.shipmentId,
     customer_name: spec.customerName,
     contents: spec.contents,
+    sku: spec.sku ?? null,
+    quantity: spec.quantity ?? null,
     truck_id: spec.truckId,
     route_id: spec.routeId,
     status: /** @type {const} */ ("SCHEDULED"),
@@ -326,9 +394,54 @@ export function buildSeedSnapshot(now = new Date()) {
 
   return {
     isMock: IS_MOCK_SEED_DATA,
+    inventory,
     routes,
     trucks,
     shipments,
+  };
+}
+
+/**
+ * Compute CP2 inventory metrics for a single SKU per docs/CONTRACT.md Section 11.3.
+ * @param {{ sku: string, name: string, on_hand: number, daily_demand: number, lead_time_days: number, safety_stock: number }} item
+ * @param {Array<{ sku?: string | null, quantity?: number | null, status: string }>} shipments
+ */
+export function computeInventoryItem(item, shipments) {
+  let incoming = 0;
+  let at_risk_quantity = 0;
+
+  for (const shipment of shipments) {
+    if (shipment.sku !== item.sku || shipment.quantity == null) continue;
+    if (shipment.status === "SCHEDULED" || shipment.status === "IN_TRANSIT") {
+      incoming += shipment.quantity;
+    } else if (shipment.status === "SILENT" || shipment.status === "LATE") {
+      at_risk_quantity += shipment.quantity;
+    }
+  }
+
+  const days_of_cover =
+    item.daily_demand > 0 ? (item.on_hand + incoming) / item.daily_demand : null;
+  const shortage =
+    item.daily_demand > 0 && days_of_cover !== null
+      ? days_of_cover < item.lead_time_days
+      : false;
+  const reorder_qty = Math.max(
+    0,
+    Math.ceil(
+      item.daily_demand * (item.lead_time_days + 7) +
+        item.safety_stock -
+        item.on_hand -
+        incoming,
+    ),
+  );
+
+  return {
+    ...item,
+    incoming,
+    at_risk_quantity,
+    days_of_cover,
+    shortage,
+    reorder_qty,
   };
 }
 
@@ -414,6 +527,7 @@ export async function resetDemoWithClient(options) {
   ]);
 
   await Promise.all([
+    client.upsert("inventory", snapshot.inventory, "sku"),
     client.upsert("routes", snapshot.routes, "id"),
     client.upsert("trucks", snapshot.trucks, "id"),
   ]);
@@ -423,6 +537,7 @@ export async function resetDemoWithClient(options) {
   return {
     reset: /** @type {const} */ (true),
     is_mock: snapshot.isMock,
+    inventory: snapshot.inventory.length,
     routes: snapshot.routes.length,
     trucks: snapshot.trucks.length,
     shipments: snapshot.shipments.length,
