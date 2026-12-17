@@ -41,18 +41,19 @@ export const TruckRowSchema = z.object({
 });
 export type TruckRow = z.infer<typeof TruckRowSchema>;
 
-export const ShipmentRowSchema = z.object({
-  id: z.string(),
-  customer_name: z.string(),
-  contents: z.string(),
-  truck_id: z.string(),
-  route_id: z.string(),
-  status: ShipmentStatusSchema,
-  promised_at: z.string(),
-  eta_at: z.string().nullable(),
-  updated_at: z.string(),
-});
-export type ShipmentRow = z.infer<typeof ShipmentRowSchema>;
+export type ShipmentRow = {
+  id: string;
+  customer_name: string;
+  contents: string;
+  sku: string | null;
+  quantity: number | null;
+  truck_id: string;
+  route_id: string;
+  status: ShipmentStatus;
+  promised_at: string;
+  eta_at: string | null;
+  updated_at: string;
+};
 
 export type LiveEvent<Row> = {
   schema: "public";
@@ -151,3 +152,32 @@ export type ShipmentDetailPanelProps = {
   connection: ConnectionState;
   onRetry: () => void;
 };
+
+// Section 11: CP2 Inventory schemas and types
+export const InventoryItemSchema = z
+  .object({
+    sku: z.string().min(1),
+    name: z.string().min(1),
+    on_hand: z.number().int().nonnegative(),
+    daily_demand: z.number().nonnegative(),
+    lead_time_days: z.number().int().nonnegative(),
+    safety_stock: z.number().int().nonnegative(),
+  })
+  .strict();
+export type InventoryItem = z.infer<typeof InventoryItemSchema>;
+
+export const InventoryStatusItemSchema = InventoryItemSchema.extend({
+  incoming: z.number().int().nonnegative(),
+  at_risk_quantity: z.number().int().nonnegative(),
+  days_of_cover: z.number().nonnegative().nullable(),
+  shortage: z.boolean(),
+  reorder_qty: z.number().int().nonnegative(),
+}).strict();
+export type InventoryStatusItem = z.infer<typeof InventoryStatusItemSchema>;
+
+export const InventoryResponseSchema = z
+  .object({
+    items: z.array(InventoryStatusItemSchema),
+  })
+  .strict();
+export type InventoryResponse = z.infer<typeof InventoryResponseSchema>;
