@@ -10,6 +10,7 @@ import type {
   ShipmentDetail,
   TruckMarker,
 } from "@/types";
+import { InventoryPanel } from "./InventoryPanel";
 import { MapRegion } from "./MapRegion";
 import { ShipmentDetailPanel } from "./ShipmentDetailPanel";
 import { ShipmentList } from "./ShipmentList";
@@ -79,6 +80,11 @@ export function ControlTower({ initialMockMode = false }: ControlTowerProps) {
 
   const selectedRoute = selectedDetail ? selectedDetail.route.path : null;
 
+  const inventoryRefreshTrigger = useMemo(
+    () => items.map((item) => `${item.id}:${item.status}:${item.updated_at}`).join("|"),
+    [items],
+  );
+
   const connectionClass =
     connection === "live"
       ? "connection-pill connection-live"
@@ -138,6 +144,11 @@ export function ControlTower({ initialMockMode = false }: ControlTowerProps) {
             loadState={detailLoadState}
             connection={connection}
             onRetry={initialMockMode ? () => {} : liveDetail.retry}
+          />
+          <InventoryPanel
+            mockMode={initialMockMode}
+            connection={connection}
+            refreshTrigger={inventoryRefreshTrigger}
           />
         </aside>
       </main>
