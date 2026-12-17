@@ -6,6 +6,8 @@
 - Shared types and Zod schemas in `src/types/index.ts` matching `docs/CONTRACT.md`.
 - `.env.example` created with variable names from `docs/CONTRACT.md` Section 8; `.env.local` git-ignored.
 - Task B3 (Frontend on `MOCK` data): `ControlTower`, `MapRegion` (Leaflet + OpenStreetMap tiles, no API key), `ShipmentList`, `ShipmentDetailPanel`, `mockShipments`, `shipmentFormatting`, and `tests/b3-mock-frontend.test.mjs` implemented and verified.
+- Task C3 (Backend): `supabase/migrations/001_init.sql`, `src/lib/db/*` (PostgREST client, env validation, 20-shipment `MOCK` seed data, `resetDemoData`), `scripts/seed.mjs`, `scripts/reset-demo.mjs`, and `src/lib/db/seed.test.mjs`.
+- Task C4 (Backend): `scripts/simulator/engine.mjs`, `scripts/simulator/index.mjs`, and `scripts/simulator/simulator.test.mjs` (`npm run simulate` wired in `package.json`).
 
 ## In progress
 - Backend schema, API routes, and simulator (Owner: Anuraag).

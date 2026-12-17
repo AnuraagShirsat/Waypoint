@@ -8,10 +8,10 @@
     "start": "next start",
     "lint": "eslint",
     "typecheck": "tsc --noEmit",
-    "test": "node -e \"console.log('not implemented')\"",
+    "test": "node --test src/lib/db/seed.test.mjs scripts/simulator/simulator.test.mjs",
     "seed": "node -e \"console.log('not implemented')\"",
     "reset-demo": "node -e \"console.log('not implemented')\"",
-    "simulate": "node -e \"console.log('not implemented')\"",
+    "simulate": "node scripts/simulator/index.mjs",
     "smoke": "node -e \"console.log('not implemented')\""
   },
   "dependencies": {
