@@ -1,0 +1,141 @@
+import { z } from "zod";
+
+// Section 1.7: Shared type definitions
+export const SHIPMENT_STATUSES = [
+  "SCHEDULED",
+  "IN_TRANSIT",
+  "LATE",
+  "SILENT",
+  "DELIVERED",
+] as const;
+export type ShipmentStatus = (typeof SHIPMENT_STATUSES)[number];
+
+export type LatLng = [number, number]; // [lat, lng]
+
+// Section 3: API error shape
+export type ApiError = {
+  error: { code: string; message: string; details?: unknown };
+};
+
+// Section 3.3: Ping ingest payload schema and type
+export const PingInput = z
+  .object({
+    ping_id: z.string().min(3).max(64).regex(/^[A-Za-z0-9:_-]+$/),
+    truck_id: z.string().regex(/^TRK-\d{2,3}$/),
+    lat: z.number().min(-90).max(90),
+    lng: z.number().min(-180).max(180),
+    speed_kmh: z.number().min(0).max(150),
+    recorded_at: z.string().datetime(), // reject if more than 60 s in the future
+  })
+  .strict();
+export type PingInput = z.infer<typeof PingInput>;
+
+// Section 4: Realtime payload types
+export type TruckRow = {
+  id: string;
+  last_lat: number;
+  last_lng: number;
+  last_ping_at: string | null;
+};
+
+export type ShipmentRow = {
+  id: string;
+  customer_name: string;
+  contents: string;
+  truck_id: string;
+  route_id: string;
+  status: ShipmentStatus;
+  promised_at: string;
+  eta_at: string | null;
+  updated_at: string;
+};
+
+export type LiveEvent<Row> = {
+  schema: "public";
+  table: "shipments" | "trucks";
+  eventType: "UPDATE";
+  commit_timestamp: string;
+  new: Row;
+  old: { id: string }; // default replica identity: only the primary key
+};
+
+// Section 6: UI state, view models, and component props
+export type LoadState = "loading" | "ready" | "error";
+export type DetailLoadState = "idle" | "loading" | "ready" | "error" | "not_found";
+export type ConnectionState = "connecting" | "live" | "reconnecting" | "offline";
+
+export type TruckSummary = {
+  id: string;
+  last_lat: number;
+  last_lng: number;
+  last_ping_at: string | null;
+};
+
+export type ShipmentListItem = {
+  id: string;
+  customer_name: string;
+  status: ShipmentStatus;
+  promised_at: string;
+  eta_at: string | null;
+  updated_at: string;
+  truck: TruckSummary;
+};
+
+export type ShipmentDetail = {
+  id: string;
+  status: ShipmentStatus;
+  customer_name: string;
+  contents: string;
+  promised_at: string;
+  eta_at: string | null;
+  updated_at: string;
+  truck: TruckSummary;
+  route: {
+    id: string;
+    origin_name: string;
+    destination_name: string;
+    path: LatLng[];
+  };
+  recent_events: {
+    from_status: ShipmentStatus | null;
+    to_status: ShipmentStatus;
+    reason: string;
+    occurred_at: string;
+  }[];
+};
+
+// Map-library-agnostic: the spike's library is hidden inside MapRegion.
+export type TruckMarker = {
+  shipmentId: string;
+  truckId: string;
+  lat: number;
+  lng: number;
+  status: ShipmentStatus;
+  lastPingAt: string | null;
+};
+
+export type MapRegionProps = {
+  markers: TruckMarker[];
+  selectedShipmentId: string | null;
+  selectedRoute: LatLng[] | null; // from detail; null if none selected or not loaded
+  loadState: LoadState;
+  connection: ConnectionState;
+  onSelectShipment: (shipmentId: string) => void;
+};
+
+export type ShipmentListProps = {
+  items: ShipmentListItem[];
+  selectedId: string | null;
+  loadState: LoadState;
+  connection: ConnectionState;
+  onSelect: (shipmentId: string) => void;
+  onRetry: () => void;
+};
+
+export type ShipmentDetailPanelProps = {
+  shipmentId: string | null;
+  detail: ShipmentDetail | null;
+  loadState: DetailLoadState;
+  connection: ConnectionState;
+  onRetry: () => void;
+};
