@@ -26,11 +26,13 @@ export function createServiceRestClient(
   fetchImpl: typeof fetch = fetch,
 ): RestClient {
   const baseUrl = env.NEXT_PUBLIC_SUPABASE_URL.replace(/\/+$/, "");
-  const headers = {
+  const headers: Record<string, string> = {
     apikey: env.SUPABASE_SERVICE_ROLE_KEY,
-    Authorization: `Bearer ${env.SUPABASE_SERVICE_ROLE_KEY}`,
     "Content-Type": "application/json",
   };
+  if (!env.SUPABASE_SERVICE_ROLE_KEY.startsWith("sb_secret_")) {
+    headers.Authorization = `Bearer ${env.SUPABASE_SERVICE_ROLE_KEY}`;
+  }
 
   async function request(path: string, init: RequestInit): Promise<Response> {
     const res = await fetchImpl(`${baseUrl}/rest/v1/${path}`, init);

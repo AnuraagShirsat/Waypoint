@@ -417,11 +417,14 @@ export function createPostgrestClient(env, fetchImpl = fetch) {
     );
   }
   const baseUrl = env.NEXT_PUBLIC_SUPABASE_URL.replace(/\/+$/, "");
+  /** @type {Record<string, string>} */
   const headers = {
     apikey: env.SUPABASE_SERVICE_ROLE_KEY,
-    Authorization: `Bearer ${env.SUPABASE_SERVICE_ROLE_KEY}`,
     "Content-Type": "application/json",
   };
+  if (!env.SUPABASE_SERVICE_ROLE_KEY.startsWith("sb_secret_")) {
+    headers.Authorization = `Bearer ${env.SUPABASE_SERVICE_ROLE_KEY}`;
+  }
 
   /**
    * @param {string} path
