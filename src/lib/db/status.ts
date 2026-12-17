@@ -1,5 +1,13 @@
 import type { LatLng, ShipmentStatus } from "@/types";
-import { haversineMeters } from "./seed-core.mjs";
+import {
+  ALLOWED_TRANSITIONS,
+  computeEta as computeEtaRaw,
+  computeRemainingMeters as computeRemainingMetersRaw,
+  deriveStatus as deriveStatusRaw,
+  isAllowedTransition as isAllowedTransitionRaw,
+} from "./status-core.mjs";
+
+export { ALLOWED_TRANSITIONS };
 
 export type DeriveStatusInput = {
   currentStatus: ShipmentStatus;
@@ -11,72 +19,30 @@ export type DeriveStatusInput = {
   isArrival?: boolean;
 };
 
-/**
- * Snap a position to the nearest vertex on a route path and return
- * the remaining distance in meters to the final vertex.
- */
+export function isAllowedTransition(
+  fromStatus: ShipmentStatus,
+  toStatus: ShipmentStatus,
+): boolean {
+  return isAllowedTransitionRaw(fromStatus, toStatus);
+}
+
 export function computeRemainingMeters(
   lat: number,
   lng: number,
   path: readonly LatLng[],
 ): number {
-  if (path.length === 0) return 0;
-
-  let nearestIdx = 0;
-  let nearestDist = haversineMeters([lat, lng], path[0]);
-
-  for (let i = 1; i < path.length; i++) {
-    const d = haversineMeters([lat, lng], path[i]);
-    if (d < nearestDist) {
-      nearestDist = d;
-      nearestIdx = i;
-    }
-  }
-
-  let remaining = nearestDist;
-  for (let i = nearestIdx; i < path.length - 1; i++) {
-    remaining += haversineMeters(path[i], path[i + 1]);
-  }
-  return remaining;
+  return computeRemainingMetersRaw(lat, lng, path);
 }
 
-/**
- * Compute ETA from receive time, remaining route distance, and speed.
- */
 export function computeEta(
   receivedAt: Date,
   remainingMeters: number,
   speedKmh: number,
   minSpeedKmh: number,
 ): Date {
-  const effectiveSpeedKmh = Math.max(speedKmh, minSpeedKmh);
-  const speedMps = (effectiveSpeedKmh * 1000) / 3600;
-  const secondsRemaining = remainingMeters / speedMps;
-  return new Date(receivedAt.getTime() + Math.round(secondsRemaining * 1000));
+  return computeEtaRaw(receivedAt, remainingMeters, speedKmh, minSpeedKmh);
 }
 
-/**
- * Pure status derivation matching docs/CONTRACT.md Section 2.3.
- * Evaluates rules in strict priority order and stops at the first match.
- */
 export function deriveStatus(input: DeriveStatusInput): ShipmentStatus {
-  if (input.currentStatus === "DELIVERED") {
-    return "DELIVERED";
-  }
-  if (input.isArrival) {
-    return "DELIVERED";
-  }
-  if (input.lastPingAt === null) {
-    return "SCHEDULED";
-  }
-  if (input.now.getTime() - input.lastPingAt.getTime() > input.silentAfterSeconds * 1000) {
-    return "SILENT";
-  }
-  if (
-    (input.etaAt !== null && input.etaAt.getTime() > input.promisedAt.getTime()) ||
-    input.now.getTime() > input.promisedAt.getTime()
-  ) {
-    return "LATE";
-  }
-  return "IN_TRANSIT";
+  return deriveStatusRaw(input) as ShipmentStatus;
 }

@@ -11,7 +11,7 @@ import {
   type TruckRow,
 } from "@/types";
 import { getServerConfig, type ServerConfig } from "./config";
-import { computeEta, computeRemainingMeters, deriveStatus } from "./status";
+import { computeEta, computeRemainingMeters, deriveStatus, isAllowedTransition } from "./status";
 import { createServiceRestClient, SupabaseRestError, type RestClient } from "./supabase-rest";
 
 type RouteRow = {
@@ -266,7 +266,12 @@ export async function ingestPing(
     },
   );
 
-  if (shipment && shipment.status !== "DELIVERED" && nextStatus !== null) {
+  if (
+    shipment &&
+    shipment.status !== "DELIVERED" &&
+    nextStatus !== null &&
+    isAllowedTransition(shipment.status, nextStatus)
+  ) {
     const updated = await client.update<Pick<ShipmentRow, "id">>(
       "shipments",
       `id=eq.${encodeURIComponent(shipment.id)}&status=eq.${encodeURIComponent(shipment.status)}`,
@@ -377,7 +382,9 @@ export async function runSweep(options?: {
       silentAfterSeconds: config.SILENT_AFTER_SECONDS,
     });
 
-    if (nextStatus === shipment.status) continue;
+    if (nextStatus === shipment.status || !isAllowedTransition(shipment.status, nextStatus)) {
+      continue;
+    }
 
     const updated = await client.update<Pick<ShipmentRow, "id">>(
       "shipments",
