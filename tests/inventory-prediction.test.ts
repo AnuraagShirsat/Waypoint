@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { computeInventoryItem } from "../src/lib/db/inventory-core.mjs";
 import type {
   InventoryItem,
   InventoryStatusItem,
@@ -7,12 +8,8 @@ import type {
 } from "../src/types/index.ts";
 
 /**
- * Contract-level signature for the CP2 inventory prediction function
+ * Contract-level tests for the CP2 inventory prediction function
  * (docs/CONTRACT.md Section 11.3).
- *
- * NOT VERIFIED: The backend CP2 prediction function is not merged yet.
- * Once merged, replace `predictInventoryStatus` below with the real import
- * and remove the `skip` option on the test cases.
  */
 type PredictionShipment = Pick<ShipmentRow, "sku" | "quantity" | "status">;
 type PredictInventoryStatusFn = (
@@ -20,15 +17,10 @@ type PredictInventoryStatusFn = (
   shipments: PredictionShipment[],
 ) => InventoryStatusItem;
 
-const NOT_MERGED_REASON = "CP2 prediction function not merged yet (NOT VERIFIED)";
-
-const predictInventoryStatus: PredictInventoryStatusFn = () => {
-  throw new Error(NOT_MERGED_REASON);
-};
+const predictInventoryStatus: PredictInventoryStatusFn = computeInventoryItem;
 
 test(
   "healthy SKU: days_of_cover >= lead_time_days, shortage is false, excludes delivered/null/other-SKU",
-  { skip: NOT_MERGED_REASON },
   () => {
     const item: InventoryItem = {
       sku: "SKU-A4-LEGAL",
@@ -61,7 +53,6 @@ test(
 
 test(
   "short SKU: days_of_cover < lead_time_days, shortage is true, SILENT and LATE count as at_risk_quantity",
-  { skip: NOT_MERGED_REASON },
   () => {
     const item: InventoryItem = {
       sku: "SKU-A4-WHITE",
@@ -93,7 +84,6 @@ test(
 
 test(
   "zero demand: days_of_cover is null, shortage is false, reorder_qty uses safety_stock",
-  { skip: NOT_MERGED_REASON },
   () => {
     const item: InventoryItem = {
       sku: "SKU-CARDSTOCK",
@@ -123,7 +113,6 @@ test(
 
 test(
   "shipment turning SILENT causes a shortage and increases reorder_qty",
-  { skip: NOT_MERGED_REASON },
   () => {
     const item: InventoryItem = {
       sku: "SKU-ENVELOPE",
